@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>تعلم الإنتاج الميكانيكي</title>
+    <style>
+        body {
+            font-family: 'Tahoma', sans-serif;
+            background-color: #f4f4f4;
+            color: #333;
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background-color: #004d99;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        nav {
+            background-color: #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+        nav a {
+            margin: 10px;
+            text-decoration: none;
+            color: #004d99;
+            font-weight: bold;
+        }
+        section {
+            padding: 20px;
+        }
+        .video, .pdf, .images {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        iframe {
+            width: 100%;
+            max-width: 600px;
+            height: 350px;
+            border: none;
+            margin-bottom: 10px;
+        }
+        img {
+            width: 250px;
+            margin: 10px;
+            border-radius: 8px;
+        }
+        .pdf a, .download {
+            display: inline-block;
+            margin: 10px;
+            padding: 10px 20px;
+            background-color: #004d99;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+        footer {
+            background-color: #004d99;
+            color: white;
+            text-align: center;
+            padding: 10px;
+        }
+        /* Chatbot style */
+        #chatbot {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background-color: #004d99;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 30px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>موقع تعلم الإنتاج الميكانيكي</h1>
+    <p>دروس، فيديوهات، ملفات، وصور تعليمية</p>
+</header>
+
+<nav>
+    <a href="#lessons">الدروس</a>
+    <a href="#machines">الآلات</a>
+    <a href="#videos">فيديوهات</a>
+    <a href="#pdfs">ملفات PDF</a>
+    <a href="#images">صور الآلات</a>
+</nav>
+
+<section id="lessons">
+    <h2>الدروس النظرية</h2>
+    <ul>
+        <li>مقدمة في الإنتاج الميكانيكي</li>
+        <li>أنواع التـشغيل (Turning, Milling, Drilling)</li>
+        <li>الرسم الصناعي</li>
+        <li>القياسات وضبط الجودة</li>
+    </ul>
+</section>
+
+<section id="machines">
+    <h2>أسماء الآلات الصناعية</h2>
+    <ul>
+        <li>مخرطة (Tour)</li>
+        <li>فريزة (Fraiseuse)</li>
+        <li>آلة ثقب (Perceuse)</li>
+        <li>آلة CNC (Commande Numérique)</li>
+    </ul>
+</section>
+
+<section id="videos">
+    <h2>فيديوهات تعليمية</h2>
+    <div class="video">
+        <p>1. شرح تشغيل الفريزة:</p>
+        <iframe src="https://www.youtube.com/embed/4sVcy5VhyVk" allowfullscreen></iframe>
+
+        <p>2. كيف تعمل آلة CNC:</p>
+        <iframe src="https://www.youtube.com/embed/wvzrQKGz2h8" allowfullscreen></iframe>
+    </div>
+</section>
+
+<section id="pdfs">
+    <h2>ملفات PDF تعليمية</h2>
+    <div class="pdf">
+        <a href="https://example.com/file1.pdf" target="_blank">تحميل: أساسيات التشغيل</a>
+        <a href="https://example.com/file2.pdf" target="_blank">تحميل: رسم تقني</a>
+    </div>
+    <div class="download">
+        <a href="https://example.com/all_lessons.zip" download>تحميل جميع الدروس</a>
+    </div>
+</section>
+
+<section id="images">
+    <h2>صور توضيحية للآلات</h2>
+    <div class="images">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/Metalworking_lathe_museum.jpg/800px-Metalworking_lathe_museum.jpg" alt="مخرطة">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/CNC_milling_machine.jpg/800px-CNC_milling_machine.jpg" alt="آلة CNC">
+    </div>
+</section>
+
+<footer>
+    <p>&copy; 2025 - موقع تعلم الإنتاج الميكانيكي</p>
+</footer>
+
+<!-- روبوت مساعد بسيط -->
+<div id="chatbot" onclick="alert('أهلاً! كيف يمكنني مساعدتك؟ يمكنك الضغط على الأقسام بالأعلى لتتعلم أكثر عن الدروس والآلات.')">
+    روبوت مساعد
+</div>
+
+</body>
+</html>
