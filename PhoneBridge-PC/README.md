@@ -1,46 +1,102 @@
 # PhoneBridge PC
 
-A Windows desktop companion for connecting Android phones to a PC. The UI is built with Python's standard Tkinter library; Android connectivity uses Google's ADB and the open-source scrcpy project.
+**A local-first Windows desktop companion for Android phones.** Connect over USB or Android Wireless Debugging, mirror and control the screen, capture screenshots, record video, and move files between your phone and PC.
 
-## Features
-- Detect Android phones connected by USB with ADB
-- Mirror and control Android using scrcpy (mouse and keyboard support depends on device/Android permissions)
-- Record the phone screen to MP4
-- Save a screenshot to the PC
-- Import the phone's DCIM folder
-- Send files to `/sdcard/Download`
-- Guided wireless ADB setup
-- iPhone photo-import guidance via Windows Photos
+> iPhone support is limited to the Windows photo-import workflow. iOS does not provide an ADB-equivalent interface for general USB screen control.
 
-## Requirements
-- Windows 10/11 64-bit
-- Python 3.10+ for running from source
-- Android Platform Tools (ADB) and scrcpy for Android features
-- Android: enable Developer options → USB debugging and approve the PC fingerprint
+## Highlights
 
-## Install / run
-1. Extract the project folder.
-2. Run `setup.bat` as a normal user. It installs scrcpy through winget and downloads Android Platform Tools.
-3. Connect an Android phone by USB, unlock it, accept the USB debugging prompt, and click Refresh.
-4. Run `run.bat` or `py phonebridge.py`.
+- **Device discovery:** detects authorized Android devices through ADB.
+- **Screen mirroring and control:** powered by scrcpy; mouse and keyboard control depend on Android/device support.
+- **Screen recording:** saves a video capture to a location you choose.
+- **Screenshots:** captures the current Android screen as PNG.
+- **Photo import:** copies the Android DCIM folder to a PC folder you choose.
+- **File transfer:** sends selected files to the phone's Downloads folder.
+- **Wireless debugging:** guided setup for Android 11+; pairing is performed with Android's ADB commands.
+- **Privacy-first:** no account, analytics, cloud relay, or telemetry is built into this app.
 
-If Windows does not find scrcpy after winget installation, copy `scrcpy.exe` and its accompanying DLL files from the scrcpy installation directory into the project's `tools` folder.
+## Compatibility
 
-## Build a Windows app
-Run `build.bat` after `setup.bat`. The standalone folder is generated at `dist/PhoneBridgePC/`. It is not a signed MSI installer. A Windows GitHub Actions workflow is included; after pushing the project to a GitHub repository, run the **Build PhoneBridge PC (Windows)** workflow and download its `PhoneBridgePC-Windows-x64` artifact. For public distribution, package the folder with an installer and sign the executable.
+- Windows 10/11, 64-bit
+- Android devices with USB debugging or Wireless debugging enabled
+- USB data cable for first-time USB setup
+- Python 3.10+ only when running from source
 
-## iPhone limitations
-This application does not provide full iPhone screen mirroring or remote control. Apple does not expose an Android-like ADB interface. For photos, connect and unlock the iPhone, tap **Trust This Computer**, then use Windows Photos → Import → From a connected device. Wireless AirPlay mirroring requires a compatible receiver and is outside this app's current scope.
+## Quick start — installed EXE
 
-## Privacy
-PhoneBridge has no account, analytics, cloud relay, or telemetry. ADB and scrcpy communicate locally with the connected device. Only transfer files you own or have permission to access.
+1. Download the latest **PhoneBridge-PC-Setup.exe** from [GitHub Releases](https://github.com/youssef0mbarki0017/M-canique-Facile/releases).
+2. Run the installer and launch PhoneBridge PC.
+3. On Android, enable Developer options → USB debugging.
+4. Connect the phone, unlock it, and approve the computer's RSA debugging prompt.
+5. In PhoneBridge PC, press **Refresh**, then choose your device.
+
+Windows may display a SmartScreen warning because community builds are not code-signed. Only download releases from this repository. Do not run builds from unknown sources.
+
+## Run from source
+
+1. Install Python 3.10+ for Windows.
+2. Extract this folder.
+3. Run `setup.bat` to install/download Android Platform Tools and scrcpy.
+4. Run `run.bat`.
+
+The app expects `tools/adb.exe`, `tools/scrcpy.exe`, and the scrcpy distribution DLLs beside them.
+
+## Build locally
+
+1. Run `setup.bat`.
+2. Run `build.bat`.
+3. The portable one-folder build is created at `dist/PhoneBridgePC/`.
+
+To create a setup EXE locally, install Inno Setup 6 and run:
+
+```powershell
+iscc PhoneBridgePC.iss
+```
+
+The output is `PhoneBridge-PC-Setup.exe`.
+
+## Automated Windows build
+
+The GitHub Actions workflow runs when files under `PhoneBridge-PC/` change on `main`, or when manually started from the Actions tab. It downloads the Windows ADB and scrcpy dependencies, builds the app, packages it with Inno Setup, uploads a workflow artifact, and publishes a GitHub Release.
+
+- [Build workflow](https://github.com/youssef0mbarki0017/M-canique-Facile/actions/workflows/windows-build.yml)
+- [Latest releases](https://github.com/youssef0mbarki0017/M-canique-Facile/releases)
+
+A release is available only after the workflow completes successfully. Builds are not code-signed.
+
+## Android wireless connection
+
+1. Connect the phone and PC to the same Wi-Fi network.
+2. On Android 11+, open Developer options → Wireless debugging → Pair device with pairing code.
+3. In a terminal where ADB is available, run `adb pair PHONE_IP:PAIR_PORT` and enter the pairing code.
+4. Run `adb connect PHONE_IP:ADB_PORT`.
+5. Return to PhoneBridge PC and press Refresh.
+
+Use the IP address and ports shown on the phone. Wireless debugging should be disabled when no longer needed on untrusted networks.
+
+## iPhone
+
+Connect and unlock the iPhone, tap **Trust This Computer**, then open Windows Photos → Import → From a connected device. PhoneBridge does not currently mirror or remotely control an iPhone screen.
 
 ## Troubleshooting
-- **No device:** use a data-capable USB cable, unlock the phone, enable USB debugging, accept the authorization prompt, install the phone manufacturer's USB driver if required, then click Refresh.
-- **Unauthorized:** revoke USB debugging authorizations on Android and reconnect; accept the new prompt.
-- **scrcpy not found:** verify `tools/scrcpy.exe` exists and includes its required DLL files.
-- **Wireless:** follow the in-app Wi-Fi setup instructions; wireless debugging pairing is currently performed using ADB commands.
 
-## Credits
-- Android Platform Tools: https://developer.android.com/tools/releases/platform-tools
-- scrcpy: https://github.com/Genymobile/scrcpy
+| Problem | What to try |
+|---|---|
+| Phone not listed | Use a data-capable cable, unlock the phone, enable USB debugging, approve the RSA prompt, then refresh. |
+| Device says unauthorized | Reconnect and accept the prompt; if needed revoke USB debugging authorizations on Android. |
+| ADB missing | Re-run setup or reinstall the app. |
+| scrcpy missing | Re-run setup and ensure the complete scrcpy release folder is copied into `tools/`. |
+| Wireless device not listed | Confirm pairing and `adb connect` succeeded and both devices share the same network. |
+
+## Privacy and safety
+
+ADB grants powerful access to a device. Approve debugging only on computers you trust, and revoke USB debugging authorizations when appropriate. File transfers are initiated by the user and run over the local USB/Wi-Fi connection.
+
+## Third-party components
+
+- [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools) — Google
+- [scrcpy](https://github.com/Genymobile/scrcpy) — Genymobile
+- [PyInstaller](https://pyinstaller.org/) — packaging
+- [Inno Setup](https://jrsoftware.org/isinfo.php) — Windows installer
+
+Review each component's license and release notes before redistributing builds.
