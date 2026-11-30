@@ -287,7 +287,7 @@ class PhoneBridge(tk.Tk):
         if ADB.exists():
             try:
                 p = self._run([ADB, 'devices', '-l'], timeout=15, check=False)
-                lines.append('ADB devices:\\n' + (p.stdout.strip() or '(none)'))
+                lines.append('ADB devices:\n' + (p.stdout.strip() or '(none)'))
                 if self.device_id:
                     for prop, label in [('ro.product.manufacturer', 'Manufacturer'),
                                         ('ro.product.model', 'Model'),
@@ -297,7 +297,7 @@ class PhoneBridge(tk.Tk):
                         lines.append(label + ': ' + q.stdout.strip())
             except Exception as e:
                 lines.append('ADB diagnostic error: ' + str(e))
-        report = '\\n'.join(lines)
+        report = '\n'.join(lines)
         self._last_diagnostic_report = report
         win = tk.Toplevel(self); win.title('PhoneBridge diagnostics'); win.geometry('760x520')
         win.configure(bg=BG)
@@ -324,7 +324,7 @@ class PhoneBridge(tk.Tk):
         if not report: return
         prompt = ('Help me troubleshoot PhoneBridge PC. Analyze this diagnostic report, '
                   'identify likely causes, and give safe step-by-step fixes. Do not assume '
-                  'features that are not listed.\\n\\n' + report)
+                  'features that are not listed.\n\n' + report)
         self._copy_text(prompt)
         webbrowser.open('https://chatgpt.com/')
         messagebox.showinfo('ChatGPT support',
@@ -333,13 +333,13 @@ class PhoneBridge(tk.Tk):
 
     def connection_guide(self):
         messagebox.showinfo('PhoneBridge connection guide',
-            'USB (recommended):\\n'
-            '1. Use a data-capable USB cable and unlock your Android phone.\\n'
-            '2. Enable Developer options, then USB debugging.\\n'
-            '3. Connect the phone and accept the “Allow USB debugging” prompt.\\n'
-            '4. Press Refresh, select your phone, then Mirror screen.\\n\\n'
+            'USB (recommended):\n'
+            '1. Use a data-capable USB cable and unlock your Android phone.\n'
+            '2. Enable Developer options, then USB debugging.\n'
+            '3. Connect the phone and accept the “Allow USB debugging” prompt.\n'
+            '4. Press Refresh, select your phone, then Mirror screen.\n\n'
             'Wi-Fi: connect both devices to the same trusted network. On Android 11+, '
-            'open Developer options → Wireless debugging and use the Wi-Fi setup button.\\n\\n'
+            'open Developer options → Wireless debugging and use the Wi-Fi setup button.\n\n'
             'For security, turn off Wireless debugging and revoke debugging authorizations '
             'when you no longer trust the PC or network.')
 
