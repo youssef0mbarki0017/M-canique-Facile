@@ -20,7 +20,7 @@ class PhoneBridge(tk.Tk):
         super().__init__()
         self.title(APP_NAME); self.geometry('1180x780'); self.minsize(980, 680)
         self.configure(bg=BG)
-        self.device_id = None; self.device_info = {}; self.busy = False
+        self.device_id = None; self.device_info = {}; self.busy = False; self.mirror_profile = 'low_latency'
         self.protocol('WM_DELETE_WINDOW', self._on_close)
         self._style(); self._layout(); self.refresh_devices(silent=True)
         self.after(2500, self._poll_devices)
@@ -67,6 +67,7 @@ class PhoneBridge(tk.Tk):
         self.device_detail = tk.Label(self.device_card, text='Connect an Android phone with USB', bg=PANEL2, fg=MUTED, font=('Segoe UI', 9), justify='left', wraplength=235); self.device_detail.pack(anchor='w', padx=13, pady=(0,12))
         tk.Label(left, text='QUICK ACTIONS', bg=PANEL, fg=MUTED, font=('Segoe UI Semibold', 9)).pack(anchor='w', padx=18, pady=(5,8))
         ttk.Button(left, text='▣  Mirror screen', style='Accent.TButton', command=self.mirror).pack(fill='x', padx=18, pady=4)
+        ttk.Button(left, text='⚙  Mirror quality', command=self.mirror_settings).pack(fill='x', padx=18, pady=4)
         ttk.Button(left, text='●  Record screen', command=self.record).pack(fill='x', padx=18, pady=4)
         ttk.Button(left, text='▧  Take screenshot', command=self.screenshot).pack(fill='x', padx=18, pady=4)
         ttk.Button(left, text='⇩  Import phone photos', command=self.import_photos).pack(fill='x', padx=18, pady=4)
@@ -160,10 +161,35 @@ class PhoneBridge(tk.Tk):
                 else: self.after(0,lambda:self.log_msg(label+' failed: '+(p.stderr or p.stdout).strip()[:500]))
             except Exception as e: self.after(0,lambda:self.log_msg(label+' error: '+str(e)))
         threading.Thread(target=work,daemon=True).start()
+    def mirror_settings(self):
+        choice = simpledialog.askstring(
+            'Screen quality',
+            'Choose a mirroring profile:\n\n1 = Low latency (recommended for this PC)\n2 = Balanced quality\n3 = High quality\n\nEnter 1, 2, or 3:',
+            initialvalue='1',
+            parent=self
+        )
+        if choice is None: return
+        profiles = {'1': 'low_latency', '2': 'balanced', '3': 'high_quality'}
+        if choice.strip() not in profiles:
+            messagebox.showinfo('Screen quality', 'Please enter 1, 2, or 3.')
+            return
+        self.mirror_profile = profiles[choice.strip()]
+        names = {'low_latency': 'Low latency', 'balanced': 'Balanced', 'high_quality': 'High quality'}
+        self.log_msg('Mirroring profile set to ' + names[self.mirror_profile] + '.')
+
     def mirror(self):
         if not self._need_device(): return
         if not SCRCPY.exists(): messagebox.showerror('scrcpy missing','The scrcpy files are missing. Reinstall PhoneBridge PC or run setup.bat from the source folder.'); return
-        self._tool([SCRCPY,'-s',self.device_id,'--window-title','PhoneBridge • Android','--stay-awake'],'Screen mirroring')
+        # H.264 is broadly hardware-decoded by Android and Windows. Audio forwarding
+        # remains enabled by scrcpy's default when the Android version supports it.
+        profiles = {
+            'low_latency': ['--max-size', '1280', '--video-bit-rate', '8M', '--max-fps', '60', '--video-codec', 'h264'],
+            'balanced': ['--max-size', '1600', '--video-bit-rate', '12M', '--max-fps', '60', '--video-codec', 'h264'],
+            'high_quality': ['--max-size', '1920', '--video-bit-rate', '16M', '--max-fps', '60', '--video-codec', 'h264'],
+        }
+        args = [SCRCPY, '-s', self.device_id, *profiles[self.mirror_profile],
+                '--window-title', 'PhoneBridge • Android', '--stay-awake']
+        self._tool(args, 'Screen mirroring')
     def record(self):
         if not self._need_device(): return
         if not SCRCPY.exists(): messagebox.showerror('scrcpy missing','The scrcpy files are missing. Reinstall PhoneBridge PC or run setup.bat from the source folder.'); return
