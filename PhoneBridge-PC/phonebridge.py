@@ -1,5 +1,5 @@
 from __future__ import annotations
-import os, sys, subprocess, threading, time
+import os, sys, subprocess, threading, time, platform, webbrowser
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
@@ -18,7 +18,7 @@ TEXT = '#edf3ff'; MUTED = '#91a0ba'; ACCENT = '#61d5c4'; BLUE = '#72a7ff'; RED =
 class PhoneBridge(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title(APP_NAME); self.geometry('1100x720'); self.minsize(900, 620)
+        self.title(APP_NAME); self.geometry('1180x780'); self.minsize(980, 680)
         self.configure(bg=BG)
         self.device_id = None; self.device_info = {}; self.busy = False
         self.protocol('WM_DELETE_WINDOW', self._on_close)
@@ -72,6 +72,9 @@ class PhoneBridge(tk.Tk):
         ttk.Button(left, text='⇩  Import phone photos', command=self.import_photos).pack(fill='x', padx=18, pady=4)
         ttk.Button(left, text='⇧  Send files to phone', command=self.send_files).pack(fill='x', padx=18, pady=4)
         ttk.Button(left, text='iPhone photo import', command=self.iphone_import).pack(fill='x', padx=18, pady=4)
+        ttk.Button(left, text='⚙  Smart diagnostics', command=self.diagnostics).pack(fill='x', padx=18, pady=4)
+        ttk.Button(left, text='✦  Ask ChatGPT about a problem', command=self.ask_ai).pack(fill='x', padx=18, pady=4)
+        ttk.Button(left, text='ⓘ  Connection guide', command=self.connection_guide).pack(fill='x', padx=18, pady=4)
 
         right = tk.Frame(body, bg=BG); right.pack(side='left', fill='both', expand=True, padx=(18,0))
         stats = tk.Frame(right, bg=BG); stats.pack(fill='x')
@@ -86,8 +89,9 @@ class PhoneBridge(tk.Tk):
         self.log.pack(fill='both', expand=True, padx=18, pady=(4,18)); self.log.configure(state='disabled')
         footer = tk.Frame(self, bg=BG); footer.pack(fill='x', padx=28, pady=(0,17))
         tk.Label(footer, text='ANDROID: full feature set  •  IPHONE: photo import supported; screen control is restricted by iOS', bg=BG, fg=MUTED, font=('Segoe UI', 8)).pack(side='left')
-        tk.Label(footer, text='v1.0.0  |  PhoneBridge', bg=BG, fg=MUTED, font=('Segoe UI', 8)).pack(side='right')
+        tk.Label(footer, text='v1.1.0  |  PhoneBridge', bg=BG, fg=MUTED, font=('Segoe UI', 8)).pack(side='right')
         self.log_msg('Welcome to PhoneBridge PC. Connect an Android phone and approve USB debugging to get started.')
+        self.log_msg('Smart diagnostics and guided ChatGPT support are available in the left panel.')
 
     def _stat(self, parent, label, value, detail):
         card = tk.Frame(parent, bg=PANEL, padx=14, pady=12); card.pack(side='left', fill='both', expand=True, padx=(0,9))
