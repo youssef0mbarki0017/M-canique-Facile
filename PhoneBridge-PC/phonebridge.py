@@ -237,10 +237,22 @@ class PhoneBridge(tk.Tk):
         files=filedialog.askopenfilenames(title='Select files to send')
         if not files:return
         def work():
+            sent = 0
+            failed = []
             for f in files:
-                try:self._adb('push',f,'/sdcard/Download/')
-                except Exception as e:self.after(0,lambda f=f,e=e:self.log_msg(f'Could not send {Path(f).name}: {e}'))
-            self.after(0,lambda:self.log_msg(f'Sent {len(files)} file(s) to Downloads.'))
+                try:
+                    result = self._adb('push', f, '/sdcard/Download/')
+                    if result.returncode == 0:
+                        sent += 1
+                    else:
+                        failed.append(f'{Path(f).name}: {(result.stderr or result.stdout).strip()[:180]}')
+                except Exception as e:
+                    failed.append(f'{Path(f).name}: {e}')
+            def report():
+                self.log_msg(f'File transfer finished: {sent}/{len(files)} file(s) sent.')
+                for error in failed:
+                    self.log_msg('Transfer failed — ' + error)
+            self.after(0, report)
         threading.Thread(target=work,daemon=True).start()
     def wifi_help(self):
         if not self._ensure_tools(): return
