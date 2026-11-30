@@ -12,7 +12,7 @@
 - **Screenshots:** captures the current Android screen as PNG.
 - **Photo import:** copies the Android DCIM folder to a PC folder you choose.
 - **File transfer:** sends selected files to the phone's Downloads folder.
-- **Wireless debugging:** guided setup for Android 11+; pairing is performed with Android's ADB commands.
+- **Wireless debugging:** guided Android 11+ pairing and connection directly from the app.
 - **Privacy-first:** no account, analytics, cloud relay, or telemetry is built into this app.
 
 ## Compatibility
@@ -36,7 +36,7 @@ Windows may display a SmartScreen warning because community builds are not code-
 
 1. Install Python 3.10+ for Windows.
 2. Extract this folder.
-3. Run `setup.bat` to install/download Android Platform Tools and scrcpy.
+3. Run `setup.bat` to download the official Android Platform Tools and the latest official 64-bit scrcpy release into `tools/`.
 4. Run `run.bat`.
 
 The app expects `tools/adb.exe`, `tools/scrcpy.exe`, and the scrcpy distribution DLLs beside them.
@@ -69,8 +69,7 @@ A release is available only after the workflow completes successfully. Builds ar
 1. Connect the phone and PC to the same Wi-Fi network.
 2. On Android 11+, open Developer options → Wireless debugging → Pair device with pairing code.
 3. In a terminal where ADB is available, run `adb pair PHONE_IP:PAIR_PORT` and enter the pairing code.
-4. Run `adb connect PHONE_IP:ADB_PORT`.
-5. Return to PhoneBridge PC and press Refresh.
+4. In PhoneBridge PC, click **Wi-Fi setup** and enter the pairing address, six-digit code, and the connection address shown by Android. The app runs the ADB pairing and connect steps for you.
 
 Use the IP address and ports shown on the phone. Wireless debugging should be disabled when no longer needed on untrusted networks.
 
