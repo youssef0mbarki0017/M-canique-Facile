@@ -2,7 +2,7 @@ from __future__ import annotations
 import os, sys, subprocess, threading, time
 from pathlib import Path
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog, messagebox, simpledialog
 
 APP_NAME = 'PhoneBridge PC'
 ROOT = Path(__file__).resolve().parent
@@ -196,7 +196,30 @@ class PhoneBridge(tk.Tk):
             self.after(0,lambda:self.log_msg(f'Sent {len(files)} file(s) to Downloads.'))
         threading.Thread(target=work,daemon=True).start()
     def wifi_help(self):
-        messagebox.showinfo('Wireless Android connection','1. Connect phone and PC to the same Wi-Fi.\n2. On Android 11+, open Developer options → Wireless debugging → Pair device with pairing code.\n3. Use the Android Platform Tools command line to pair: adb pair PHONE_IP:PAIR_PORT\n4. Then connect: adb connect PHONE_IP:ADB_PORT\n5. Return here and press Refresh.\n\nWireless debugging is provided by Android/ADB; pairing is not automatic in this release.')
+        if not self._ensure_tools(): return
+        pair_address = simpledialog.askstring('Wireless debugging', 'On your Android phone open Developer options → Wireless debugging → Pair device with pairing code.\n\nEnter the pairing IP and port (example: 192.168.1.20:37123):', parent=self)
+        if not pair_address: return
+        pair_code = simpledialog.askstring('Pairing code', 'Enter the six-digit pairing code shown on your phone:', parent=self)
+        if not pair_code: return
+        connect_address = simpledialog.askstring('Connect device', 'Now return to the Wireless debugging main screen.\nEnter the IP address and port shown under IP address & port (example: 192.168.1.20:42815):', parent=self)
+        if not connect_address: return
+        def work():
+            try:
+                pair = self._run([ADB, 'pair', pair_address.strip(), pair_code.strip()], timeout=60, check=False)
+                if pair.returncode != 0:
+                    detail = (pair.stderr or pair.stdout).strip()
+                    self.after(0, lambda: messagebox.showerror('Pairing failed', detail or 'ADB could not pair with this phone.'))
+                    return
+                connect = self._run([ADB, 'connect', connect_address.strip()], timeout=30, check=False)
+                if connect.returncode != 0 or 'connected' not in (connect.stdout + connect.stderr).lower():
+                    detail = (connect.stderr or connect.stdout).strip()
+                    self.after(0, lambda: messagebox.showerror('Connection failed', detail or 'ADB could not connect to the phone.'))
+                    return
+                self.after(0, lambda: self.log_msg('Wireless Android device paired and connected: ' + connect_address.strip()))
+                self.after(300, lambda: self.refresh_devices(silent=False))
+            except Exception as e:
+                self.after(0, lambda: messagebox.showerror('Wireless setup failed', str(e)))
+        threading.Thread(target=work, daemon=True).start()
     def iphone_import(self):
         messagebox.showinfo('Import photos from iPhone','Connect the iPhone by USB, unlock it, tap “Trust This Computer”, then open Windows Photos → Import → From a connected device.\n\nPhoneBridge can guide you to the Windows import workflow, but iOS does not expose Android-style USB debugging or unrestricted remote control. Full iPhone screen control is not supported.')
 
