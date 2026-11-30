@@ -1,0 +1,70 @@
+name: Build PhoneBridge for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'PhoneBridge-PC/**'
+      - '.github/workflows/windows-build.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check Python syntax
+        working-directory: PhoneBridge-PC
+        run: python -m compileall -q phonebridge.py
+
+      - name: Download ADB and scrcpy
+        shell: powershell
+        working-directory: PhoneBridge-PC
+        run: ./setup.ps1
+
+      - name: Install packaging tools
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Build portable application
+        working-directory: PhoneBridge-PC
+        run: python -m PyInstaller --noconfirm --clean --windowed --name PhoneBridgePC --add-data "tools;tools" phonebridge.py
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build installer
+        working-directory: PhoneBridge-PC
+        shell: powershell
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          & $iscc "PhoneBridgePC.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path "PhoneBridge-PC-Setup.exe")) { throw "Installer output missing" }
+
+      - name: Upload Windows builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneBridge-Windows
+          path: |
+            PhoneBridge-PC/PhoneBridge-PC-Setup.exe
+            PhoneBridge-PC/dist/PhoneBridgePC/
+          if-no-files-found: error
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: phonebridge-windows-v1.1.${{ github.run_number }}
+          name: PhoneBridge Windows v1.1.${{ github.run_number }}
+          files: PhoneBridge-PC/PhoneBridge-PC-Setup.exe
+          generate_release_notes: true
