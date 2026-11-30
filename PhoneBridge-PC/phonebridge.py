@@ -1,12 +1,14 @@
 from __future__ import annotations
-import os, sys, shutil, subprocess, threading, urllib.request, zipfile, tempfile, time
+import os, sys, subprocess, threading, time
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
 APP_NAME = 'PhoneBridge PC'
 ROOT = Path(__file__).resolve().parent
-TOOLS = ROOT / 'tools'
+# PyInstaller one-folder builds keep bundled data under _MEIPASS.
+RESOURCE_ROOT = Path(getattr(sys, '_MEIPASS', ROOT))
+TOOLS = RESOURCE_ROOT / 'tools'
 ADB = TOOLS / ('adb.exe' if os.name == 'nt' else 'adb')
 SCRCPY = TOOLS / ('scrcpy.exe' if os.name == 'nt' else 'scrcpy')
 
@@ -19,8 +21,12 @@ class PhoneBridge(tk.Tk):
         self.title(APP_NAME); self.geometry('1100x720'); self.minsize(900, 620)
         self.configure(bg=BG)
         self.device_id = None; self.device_info = {}; self.busy = False
+        self.protocol('WM_DELETE_WINDOW', self._on_close)
         self._style(); self._layout(); self.refresh_devices(silent=True)
         self.after(2500, self._poll_devices)
+
+    def _on_close(self):
+        self.destroy()
 
     def _style(self):
         s = ttk.Style(self); s.theme_use('clam')
@@ -100,7 +106,7 @@ class PhoneBridge(tk.Tk):
         cmd += list(args); return self._run(cmd)
     def _ensure_tools(self):
         if not ADB.exists():
-            messagebox.showerror('Android tools missing', 'Run setup.bat first to install Android Platform Tools and scrcpy.'); return False
+            messagebox.showerror('Android tools missing', 'The Android Platform Tools are missing. Reinstall PhoneBridge PC or run setup.bat from the source folder.'); return False
         return True
     def refresh_devices(self, silent=False):
         def work():
@@ -152,11 +158,11 @@ class PhoneBridge(tk.Tk):
         threading.Thread(target=work,daemon=True).start()
     def mirror(self):
         if not self._need_device(): return
-        if not SCRCPY.exists(): messagebox.showerror('scrcpy missing','Run setup.bat again to install scrcpy.'); return
+        if not SCRCPY.exists(): messagebox.showerror('scrcpy missing','The scrcpy files are missing. Reinstall PhoneBridge PC or run setup.bat from the source folder.'); return
         self._tool([SCRCPY,'-s',self.device_id,'--window-title','PhoneBridge • Android','--stay-awake'],'Screen mirroring')
     def record(self):
         if not self._need_device(): return
-        if not SCRCPY.exists(): messagebox.showerror('scrcpy missing','Run setup.bat again to install scrcpy.'); return
+        if not SCRCPY.exists(): messagebox.showerror('scrcpy missing','The scrcpy files are missing. Reinstall PhoneBridge PC or run setup.bat from the source folder.'); return
         path=filedialog.asksaveasfilename(defaultextension='.mp4',initialfile='phone-recording.mp4',filetypes=[('MP4 video','*.mp4')])
         if path: self._tool([SCRCPY,'-s',self.device_id,'--record',path,'--window-title','PhoneBridge • Recording'],'Screen recording',3600)
     def screenshot(self):
