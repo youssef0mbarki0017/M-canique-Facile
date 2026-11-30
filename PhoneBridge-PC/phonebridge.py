@@ -177,6 +177,23 @@ class PhoneBridge(tk.Tk):
         names = {'low_latency': 'Low latency', 'balanced': 'Balanced', 'high_quality': 'High quality'}
         self.log_msg('Mirroring profile set to ' + names[self.mirror_profile] + '.')
 
+    def _launch_external(self, args, label):
+        """Launch long-running scrcpy windows without a blocking timeout."""
+        if not self._need_device(): return
+        try:
+            flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+            proc = subprocess.Popen(
+                [str(x) for x in args],
+                cwd=str(TOOLS),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=flags
+            )
+            self.log_msg(f'{label} launched (process {proc.pid}). Close its window when finished.')
+        except Exception as e:
+            messagebox.showerror(label + ' failed', str(e))
+
     def mirror(self):
         if not self._need_device(): return
         if not SCRCPY.exists(): messagebox.showerror('scrcpy missing','The scrcpy files are missing. Reinstall PhoneBridge PC or run setup.bat from the source folder.'); return
@@ -189,12 +206,12 @@ class PhoneBridge(tk.Tk):
         }
         args = [SCRCPY, '-s', self.device_id, *profiles[self.mirror_profile],
                 '--window-title', 'PhoneBridge • Android', '--stay-awake']
-        self._tool(args, 'Screen mirroring')
+        self._launch_external(args, 'Screen mirroring')
     def record(self):
         if not self._need_device(): return
         if not SCRCPY.exists(): messagebox.showerror('scrcpy missing','The scrcpy files are missing. Reinstall PhoneBridge PC or run setup.bat from the source folder.'); return
         path=filedialog.asksaveasfilename(defaultextension='.mp4',initialfile='phone-recording.mp4',filetypes=[('MP4 video','*.mp4')])
-        if path: self._tool([SCRCPY,'-s',self.device_id,'--record',path,'--window-title','PhoneBridge • Recording'],'Screen recording',3600)
+        if path: self._launch_external([SCRCPY,'-s',self.device_id,'--record',path,'--window-title','PhoneBridge • Recording'],'Screen recording')
     def screenshot(self):
         if not self._need_device(): return
         path=filedialog.asksaveasfilename(defaultextension='.png',initialfile='phone-screenshot.png',filetypes=[('PNG image','*.png')])
@@ -252,6 +269,79 @@ class PhoneBridge(tk.Tk):
         threading.Thread(target=work, daemon=True).start()
     def iphone_import(self):
         messagebox.showinfo('Import photos from iPhone','Connect the iPhone by USB, unlock it, tap “Trust This Computer”, then open Windows Photos → Import → From a connected device.\n\nPhoneBridge can guide you to the Windows import workflow, but iOS does not expose Android-style USB debugging or unrestricted remote control. Full iPhone screen control is not supported.')
+
+
+    def diagnostics(self):
+        """Build a local troubleshooting report; nothing is uploaded."""
+        lines = [
+            'PhoneBridge PC — Diagnostic report',
+            'Time: ' + time.strftime('%Y-%m-%d %H:%M:%S'),
+            'Windows: ' + platform.platform(),
+            'Python: ' + sys.version.split()[0],
+            'ADB path: ' + str(ADB),
+            'ADB available: ' + str(ADB.exists()),
+            'scrcpy path: ' + str(SCRCPY),
+            'scrcpy available: ' + str(SCRCPY.exists()),
+            'Selected device: ' + str(self.device_id or 'None'),
+        ]
+        if ADB.exists():
+            try:
+                p = self._run([ADB, 'devices', '-l'], timeout=15, check=False)
+                lines.append('ADB devices:\\n' + (p.stdout.strip() or '(none)'))
+                if self.device_id:
+                    for prop, label in [('ro.product.manufacturer', 'Manufacturer'),
+                                        ('ro.product.model', 'Model'),
+                                        ('ro.build.version.release', 'Android')]:
+                        q = self._run([ADB, '-s', self.device_id, 'shell', 'getprop', prop],
+                                      timeout=10, check=False)
+                        lines.append(label + ': ' + q.stdout.strip())
+            except Exception as e:
+                lines.append('ADB diagnostic error: ' + str(e))
+        report = '\\n'.join(lines)
+        self._last_diagnostic_report = report
+        win = tk.Toplevel(self); win.title('PhoneBridge diagnostics'); win.geometry('760x520')
+        win.configure(bg=BG)
+        tk.Label(win, text='Local diagnostic report', bg=BG, fg=TEXT,
+                 font=('Segoe UI Semibold', 15)).pack(anchor='w', padx=16, pady=(14, 6))
+        box = tk.Text(win, bg='#0e1627', fg='#c9d7ec', insertbackground=TEXT,
+                      relief='flat', font=('Cascadia Mono', 9), wrap='word')
+        box.pack(fill='both', expand=True, padx=16, pady=8)
+        box.insert('1.0', report); box.configure(state='disabled')
+        ttk.Button(win, text='Copy report', command=lambda: self._copy_text(report)).pack(anchor='e', padx=16, pady=(0, 14))
+        self.log_msg('Generated a local diagnostic report. It has not been uploaded.')
+
+    def _copy_text(self, value):
+        self.clipboard_clear()
+        self.clipboard_append(value)
+        self.update()
+        self.log_msg('Diagnostic report copied to clipboard.')
+
+    def ask_ai(self):
+        report = getattr(self, '_last_diagnostic_report', None)
+        if not report:
+            self.diagnostics()
+            report = getattr(self, '_last_diagnostic_report', '')
+        if not report: return
+        prompt = ('Help me troubleshoot PhoneBridge PC. Analyze this diagnostic report, '
+                  'identify likely causes, and give safe step-by-step fixes. Do not assume '
+                  'features that are not listed.\\n\\n' + report)
+        self._copy_text(prompt)
+        webbrowser.open('https://chatgpt.com/')
+        messagebox.showinfo('ChatGPT support',
+            'A troubleshooting prompt and your diagnostic report were copied to the clipboard. '
+            'ChatGPT is now opening. Review the report, then paste it yourself. Nothing was sent automatically.')
+
+    def connection_guide(self):
+        messagebox.showinfo('PhoneBridge connection guide',
+            'USB (recommended):\\n'
+            '1. Use a data-capable USB cable and unlock your Android phone.\\n'
+            '2. Enable Developer options, then USB debugging.\\n'
+            '3. Connect the phone and accept the “Allow USB debugging” prompt.\\n'
+            '4. Press Refresh, select your phone, then Mirror screen.\\n\\n'
+            'Wi-Fi: connect both devices to the same trusted network. On Android 11+, '
+            'open Developer options → Wireless debugging and use the Wi-Fi setup button.\\n\\n'
+            'For security, turn off Wireless debugging and revoke debugging authorizations '
+            'when you no longer trust the PC or network.')
 
 if __name__ == '__main__':
     try: PhoneBridge().mainloop()
