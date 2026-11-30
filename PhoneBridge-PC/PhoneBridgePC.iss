@@ -10,6 +10,7 @@ OutputBaseFilename=PhoneBridge-PC-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+MinVersion=10.0
 ArchitecturesInstallIn64BitMode=x64
 UninstallDisplayIcon={app}\PhoneBridgePC.exe
 
