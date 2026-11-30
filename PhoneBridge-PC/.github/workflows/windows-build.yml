@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Validate Python source
+        run: python -m py_compile phonebridge.py
       - name: Download Android Platform Tools
         shell: pwsh
         run: |
@@ -42,6 +44,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip pyinstaller
           pyinstaller --noconfirm --clean --windowed --name PhoneBridgePC --add-data "tools;tools" phonebridge.py
+      - name: Verify packaged application
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'dist/PhoneBridgePC/PhoneBridgePC.exe')) { throw 'The application executable was not generated.' }
+          if (-not (Test-Path 'dist/PhoneBridgePC/_internal/tools/adb.exe')) { throw 'ADB was not bundled into the application.' }
+          if (-not (Test-Path 'dist/PhoneBridgePC/_internal/tools/scrcpy.exe')) { throw 'scrcpy was not bundled into the application.' }
       - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup --yes --no-progress
@@ -52,6 +60,7 @@ jobs:
           if (-not (Test-Path $iscc)) { $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe" }
           & $iscc PhoneBridgePC.iss
           if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }
+          if (-not (Test-Path 'PhoneBridge-PC-Setup.exe')) { throw 'The setup EXE was not generated.' }
       - uses: actions/upload-artifact@v4
         with:
           name: PhoneBridgePC-Windows-Installer
