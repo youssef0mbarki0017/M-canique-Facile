@@ -8,6 +8,7 @@
 
 - **Device discovery:** detects authorized Android devices through ADB.
 - **Screen mirroring and control:** powered by scrcpy; mouse and keyboard control depend on Android/device support.
+- **Low-latency USB mirroring:** optimized H.264 profiles (low latency 1280p/8 Mbps/60 FPS, balanced, and high quality); scrcpy keeps audio forwarding enabled where Android supports it.
 - **Screen recording:** saves a video capture to a location you choose.
 - **Screenshots:** captures the current Android screen as PNG.
 - **Photo import:** copies the Android DCIM folder to a PC folder you choose.
@@ -17,6 +18,9 @@
 - **ChatGPT handoff:** copies the diagnostic report and opens ChatGPT; the user chooses whether to paste and share it. No diagnostics are sent automatically.
 - **Connection guide:** built-in USB setup and troubleshooting instructions for Android and iPhone.
 - **Privacy-first:** no account, analytics, cloud relay, or telemetry is built into this app.
+
+
+USB is recommended for the most stable, lowest-latency experience. Actual delay and frame rate depend on the phone, cable, USB mode, Windows graphics drivers, and workload; no fixed latency can be guaranteed. On this PC, start with the Low latency profile.
 
 ## Compatibility
 
