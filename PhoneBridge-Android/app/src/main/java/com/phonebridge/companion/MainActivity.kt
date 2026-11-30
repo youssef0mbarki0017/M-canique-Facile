@@ -1,7 +1,10 @@
 package com.phonebridge.companion
 
 import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -32,6 +35,14 @@ private val Green = Color(0xFF22C55E)
 private val Muted = Color(0xFF9AA9C2)
 
 class MainActivity : ComponentActivity() {
+    private val serverRunning = mutableStateOf(false)
+    private var receiverRegistered = false
+    private val stateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            serverRunning.value = intent?.getBooleanExtra(BridgeServerService.EXTRA_RUNNING, false) ?: false
+        }
+    }
+
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
@@ -41,6 +52,7 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("phonebridge", MODE_PRIVATE)
         val pairCode = prefs.getString("pair_code", null) ?: (100000..999999).random().toString()
             .also { prefs.edit().putString("pair_code", it).apply() }
+        serverRunning.value = prefs.getBoolean("server_running", false)
 
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -48,7 +60,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            var running by remember { mutableStateOf(false) }
+            val running by serverRunning
             var address by remember { mutableStateOf(findIpv4Address()) }
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Cyan, background = Bg, surface = Panel,
@@ -75,7 +87,7 @@ class MainActivity : ComponentActivity() {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.size(10.dp).background(if (running) Green else Muted, RoundedCornerShape(50)))
                                     Spacer(Modifier.width(8.dp))
-                                    Text(if (running) "PhoneBridge is ready" else "Not connected", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                    Text(if (running) "Local server running" else "Server stopped", color = Color.White, fontWeight = FontWeight.SemiBold)
                                 }
                                 Text("Local companion server • Port 8765", color = Muted, fontSize = 12.sp)
                                 Button(
@@ -84,7 +96,6 @@ class MainActivity : ComponentActivity() {
                                         val serviceIntent = Intent(this@MainActivity, BridgeServerService::class.java)
                                             .setAction(action).putExtra("pair_code", pairCode)
                                         if (Build.VERSION.SDK_INT >= 26 && !running) startForegroundService(serviceIntent) else startService(serviceIntent)
-                                        running = !running
                                         address = findIpv4Address()
                                     },
                                     modifier = Modifier.fillMaxWidth(),
@@ -99,7 +110,7 @@ class MainActivity : ComponentActivity() {
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("PAIR YOUR PC", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Text("1. Connect both devices to the same trusted Wi-Fi.", color = Color.White, fontSize = 14.sp)
-                                Text("2. Start PhoneBridge, then enter these details in the PC companion when supported.", color = Color.White, fontSize = 14.sp)
+                                Text("2. Start PhoneBridge. Use the IP, port and pair code in a compatible PC client.", color = Color.White, fontSize = 14.sp)
                                 InfoLine("PHONE IP", address ?: "No Wi-Fi IPv4 address")
                                 InfoLine("PORT", "8765")
                                 InfoLine("PAIR CODE", pairCode)
@@ -110,17 +121,32 @@ class MainActivity : ComponentActivity() {
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("AVAILABLE IN THIS BUILD", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Feature("Local companion server", true)
-                                Feature("Pair-code protected API", true)
+                                Feature("Pair-code protected status API", true)
                                 Feature("PC-to-phone file upload endpoint", true)
                                 Feature("Automatic PC discovery and live mirroring integration", false)
                                 Feature("Notifications, clipboard and audio sync", false)
                             }
                         }
-                        Text("PhoneBridge 1.0.0 • Android 8.0+", color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                        Text("PhoneBridge 1.0.1 • Android 8.0+", color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                     }
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ContextCompat.registerReceiver(this, stateReceiver, IntentFilter(BridgeServerService.ACTION_STATE), ContextCompat.RECEIVER_NOT_EXPORTED)
+        receiverRegistered = true
+        serverRunning.value = getSharedPreferences("phonebridge", MODE_PRIVATE).getBoolean("server_running", false)
+    }
+
+    override fun onStop() {
+        if (receiverRegistered) {
+            unregisterReceiver(stateReceiver)
+            receiverRegistered = false
+        }
+        super.onStop()
     }
 }
 
@@ -143,7 +169,9 @@ private fun Feature(text: String, ready: Boolean) {
 
 private fun findIpv4Address(): String? = try {
     val interfaces = Collections.list(NetworkInterface.getNetworkInterfaces())
-    interfaces.asSequence().filter { it.isUp && !it.isLoopback }
+        .filter { it.isUp && !it.isLoopback }
+        .sortedBy { if (it.name.startsWith("wlan", true) || it.name.startsWith("wifi", true)) 0 else 1 }
+    interfaces.asSequence()
         .flatMap { Collections.list(it.inetAddresses).asSequence() }
         .firstOrNull { !it.isLoopbackAddress && it.hostAddress?.contains(':') == false }
         ?.hostAddress
