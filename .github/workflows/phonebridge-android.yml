@@ -1,0 +1,42 @@
+name: Build PhoneBridge Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'PhoneBridge-Android/**'
+      - '.github/workflows/phonebridge-android.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build debug APK
+        working-directory: PhoneBridge-Android
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify APK
+        run: test -s PhoneBridge-Android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhoneBridge-Android-APK
+          path: PhoneBridge-Android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Publish APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: phonebridge-android-v1.0.${{ github.run_number }}
+          name: PhoneBridge Android v1.0.${{ github.run_number }}
+          files: PhoneBridge-Android/app/build/outputs/apk/debug/app-debug.apk
+          generate_release_notes: true
