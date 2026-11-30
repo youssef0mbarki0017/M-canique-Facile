@@ -13,6 +13,9 @@
 - **Photo import:** copies the Android DCIM folder to a PC folder you choose.
 - **File transfer:** sends selected files to the phone's Downloads folder.
 - **Wireless debugging:** guided Android 11+ pairing and connection directly from the app.
+- **Smart diagnostics:** collects local Windows, ADB, scrcpy and authorized Android device details into a readable troubleshooting report.
+- **ChatGPT handoff:** copies the diagnostic report and opens ChatGPT; the user chooses whether to paste and share it. No diagnostics are sent automatically.
+- **Connection guide:** built-in USB setup and troubleshooting instructions for Android and iPhone.
 - **Privacy-first:** no account, analytics, cloud relay, or telemetry is built into this app.
 
 ## Compatibility
@@ -75,7 +78,7 @@ Use the IP address and ports shown on the phone. Wireless debugging should be di
 
 ## iPhone
 
-Connect and unlock the iPhone, tap **Trust This Computer**, then open Windows Photos → Import → From a connected device. PhoneBridge does not currently mirror or remotely control an iPhone screen.
+Install the Apple Devices app if Windows does not recognize the iPhone. Connect and unlock the iPhone, tap **Trust This Computer**, then use Windows Photos → Import → From a connected device. PhoneBridge does not currently mirror or remotely control an iPhone screen; this is an iOS/Windows platform limitation, not an app setting.
 
 ## Troubleshooting
 
@@ -86,6 +89,10 @@ Connect and unlock the iPhone, tap **Trust This Computer**, then open Windows Ph
 | ADB missing | Re-run setup or reinstall the app. |
 | scrcpy missing | Re-run setup and ensure the complete scrcpy release folder is copied into `tools/`. |
 | Wireless device not listed | Confirm pairing and `adb connect` succeeded and both devices share the same network. |
+
+## Smart diagnostics and ChatGPT support
+
+Use **Smart diagnostics** to generate a local report containing Windows version, bundled ADB/scrcpy availability, ADB device status, and basic authorized Android device details. **Ask ChatGPT** copies a troubleshooting prompt and report to the clipboard, then opens ChatGPT. Nothing is transmitted automatically; review the report before pasting it into any external service.
 
 ## Privacy and safety
 
