@@ -1,0 +1,41 @@
+name: Build PhoneBridge PC (Windows)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download Android Platform Tools
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force tools | Out-Null
+          Invoke-WebRequest https://dl.google.com/android/repository/platform-tools-latest-windows.zip -OutFile platform-tools.zip
+          Expand-Archive platform-tools.zip -DestinationPath .
+          Copy-Item platform-tools/adb.exe tools/adb.exe
+          Copy-Item platform-tools/AdbWinApi.dll tools/AdbWinApi.dll
+          Copy-Item platform-tools/AdbWinUsbApi.dll tools/AdbWinUsbApi.dll
+      - name: Download scrcpy release
+        shell: pwsh
+        run: |
+          $release = Invoke-RestMethod https://api.github.com/repos/Genymobile/scrcpy/releases/latest
+          $asset = $release.assets | Where-Object { $_.name -match 'win64.*\.zip$' } | Select-Object -First 1
+          if (-not $asset) { throw 'Could not find the Windows 64-bit scrcpy release asset.' }
+          Invoke-WebRequest $asset.browser_download_url -OutFile scrcpy.zip
+          Expand-Archive scrcpy.zip -DestinationPath scrcpy-release
+          $exe = Get-ChildItem scrcpy-release -Filter scrcpy.exe -Recurse | Select-Object -First 1
+          if (-not $exe) { throw 'scrcpy.exe was not found in the release archive.' }
+          Copy-Item "$($exe.Directory.FullName)/*" tools/ -Recurse -Force
+      - name: Build app
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          pyinstaller --noconfirm --clean --windowed --name PhoneBridgePC --add-data "tools;tools" phonebridge.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhoneBridgePC-Windows-x64
+          path: dist/PhoneBridgePC/
