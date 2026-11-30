@@ -1,5 +1,5 @@
 [Setup]
-AppId={{B6A6A1C4-5A4C-4B8C-8B5B-PhoneBridgePC1000}
+AppId={{B6A6A1C4-5A4C-4B8C-8B5B-123456789000}
 AppName=PhoneBridge PC
 AppVersion=1.0.0
 AppPublisher=PhoneBridge
